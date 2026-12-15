@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>قائمة الطلبات</title>
+    <meta name="description" content="قائمة طلبات تفاعلية — علّم على كل حاجة أول ما تجيبها وتابع المتبقي." />
+    <meta property="og:title" content="قائمة الطلبات" />
+    <meta property="og:description" content="قائمة طلبات تفاعلية — علّم على كل حاجة أول ما تجيبها وتابع المتبقي." />
+    <meta property="og:type" content="website" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #eef3ee;
+        --surface: #ffffff;
+        --surface-2: #e3ece3;
+        --ink: #16241b;
+        --muted: #5d6f63;
+        --line: #d8e2d8;
+        --accent: #157347;
+        --accent-ink: #ffffff;
+        --accent-soft: #dff0e4;
+        --amber: #b45309;
+        --amber-soft: #fdf0dc;
+        --shadow: 0 10px 30px rgba(21, 60, 38, 0.10);
+        --radius: 18px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0e1511;
+          --surface: #18221b;
+          --surface-2: #1f2c22;
+          --ink: #edf4ee;
+          --muted: #a7b8ab;
+          --line: #2b3a2f;
+          --accent: #3cb371;
+          --accent-ink: #07130c;
+          --accent-soft: #1d3626;
+          --amber: #f0b26b;
+          --amber-soft: #362a18;
+          --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
+        padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 28px);
+      }
+      button { min-height: 44px; font-family: inherit; cursor: pointer; }
+      .wrap {
+        width: min(720px, 100%);
+        margin: 0 auto;
+        padding: 20px 16px 8px;
+      }
+
+      /* ---------- Header ---------- */
+      header.hero {
+        background: var(--accent);
+        color: #fff;
+        border-radius: 24px;
+        padding: 24px 22px 20px;
+        box-shadow: var(--shadow);
+      }
+      @media (prefers-color-scheme: dark) {
+        header.hero { background: #14532d; color: #eaf6ee; }
+      }
+      .hero-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 14px;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(1.9rem, 7vw, 2.6rem);
+        line-height: 1.15;
+        font-weight: 700;
+        letter-spacing: 0;
+      }
+      .hero-sub {
+        margin: 6px 0 0;
+        font-size: 1rem;
+        opacity: 0.88;
+      }
+      .count-badge {
+        flex: 0 0 auto;
+        text-align: center;
+        background: rgba(255, 255, 255, 0.16);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        border-radius: 16px;
+        padding: 8px 14px 6px;
+        min-width: 86px;
+      }
+      .count-badge .num {
+        display: block;
+        font-size: 1.55rem;
+        font-weight: 700;
+        line-height: 1.1;
+        font-variant-numeric: tabular-nums;
+      }
+      .count-badge .lbl { font-size: 0.8rem; opacity: 0.9; }
+
+      .progress-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 18px;
+      }
+      .progress {
+        flex: 1;
+        height: 12px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.25);
+        overflow: hidden;
+      }
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        border-radius: 999px;
+        background: #ffd166;
+        transition: width 0.35s ease;
+      }
+      .progress-pct {
+        font-weight: 700;
+        font-size: 1.05rem;
+        min-width: 52px;
+        text-align: left;
+        font-variant-numeric: tabular-nums;
+      }
+      .status-line {
+        margin: 10px 2px 0;
+        font-size: 0.98rem;
+        opacity: 0.94;
+      }
+      .status-line strong { font-weight: 700; }
+
+      /* ---------- Toolbar ---------- */
+      .toolbar {
+        position: sticky;
+        top: 10px;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin: 16px 0 4px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 8px 10px 8px 16px;
+        box-shadow: var(--shadow);
+      }
+      .toolbar .remaining {
+        font-size: 1rem;
+        font-weight: 600;
+      }
+      .toolbar .remaining span {
+        color: var(--accent);
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      .reset-btn {
+        border: 1px solid var(--line);
+        background: var(--surface-2);
+        color: var(--ink);
+        border-radius: 12px;
+        padding: 0 18px;
+        font-size: 0.98rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        transition: background 0.15s ease, transform 0.1s ease;
+      }
+      .reset-btn:active { transform: scale(0.97); }
+      .reset-btn.confirm {
+        background: #b3261e;
+        border-color: #b3261e;
+        color: #fff;
+      }
+      .reset-btn svg { width: 17px; height: 17px; flex: 0 0 auto; }
+      .toolbar { flex-wrap: wrap; }
+      .toolbar-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-inline-start: auto;
+      }
+      .filter-btn {
+        border: 1px solid var(--line);
+        background: var(--surface-2);
+        color: var(--ink);
+        border-radius: 12px;
+        padding: 0 16px;
+        font-size: 0.98rem;
+        font-weight: 600;
+        transition: background 0.15s ease, transform 0.1s ease;
+      }
+      .filter-btn:active { transform: scale(0.97); }
+      .filter-btn[aria-pressed="true"] {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--accent-ink);
+      }
+      body.hide-done li.item.done { display: none; }
+
+      /* ---------- Sections & items ---------- */
+      section.group { margin-top: 22px; }
+      .group-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 0 4px;
+        margin-bottom: 10px;
+      }
+      h2 {
+        margin: 0;
+        font-size: 1.18rem;
+        font-weight: 700;
+      }
+      .group-count {
+        color: var(--muted);
+        font-size: 0.9rem;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      ul.items {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 10px;
+      }
+      li.item label {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-height: 68px;
+        padding: 12px 16px;
+        background: var(--surface);
+        border: 1.5px solid var(--line);
+        border-radius: var(--radius);
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        transition: border-color 0.15s ease, background 0.15s ease, opacity 0.15s ease;
+      }
+      li.item label:active { transform: scale(0.992); }
+      li.item input[type="checkbox"] {
+        appearance: none;
+        -webkit-appearance: none;
+        flex: 0 0 auto;
+        width: 34px;
+        height: 34px;
+        margin: 0;
+        border: 2.5px solid var(--muted);
+        border-radius: 11px;
+        background: transparent;
+        display: grid;
+        place-content: center;
+        cursor: pointer;
+        transition: background 0.15s ease, border-color 0.15s ease;
+      }
+      li.item input[type="checkbox"]::after {
+        content: "";
+        width: 17px;
+        height: 17px;
+        transform: scale(0);
+        transition: transform 0.15s ease;
+        background: var(--accent-ink);
+        clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+      }
+      li.item input[type="checkbox"]:checked {
+        background: var(--accent);
+        border-color: var(--accent);
+      }
+      li.item input[type="checkbox"]:checked::after { transform: scale(1); }
+      li.item input[type="checkbox"]:focus-visible {
+        outline: 3px solid var(--amber);
+        outline-offset: 2px;
+      }
+      .item-text {
+        font-size: 1.16rem;
+        font-weight: 600;
+        line-height: 1.45;
+      }
+      .item-note {
+        display: block;
+        font-size: 0.92rem;
+        font-weight: 500;
+        color: var(--amber);
+        margin-top: 1px;
+      }
+      li.item.done label {
+        background: var(--accent-soft);
+        border-color: transparent;
+        opacity: 0.78;
+      }
+      li.item.done .item-text {
+        text-decoration: line-through;
+        text-decoration-thickness: 2px;
+        color: var(--muted);
+      }
+      li.item.done .item-note { color: var(--muted); }
+      .done-tag {
+        margin-inline-start: auto;
+        flex: 0 0 auto;
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: var(--accent);
+        background: var(--surface);
+        border-radius: 999px;
+        padding: 3px 11px;
+        display: none;
+      }
+      li.item.done .done-tag { display: inline-block; }
+
+      /* ---------- Finish banner ---------- */
+      .finish {
+        display: none;
+        margin-top: 26px;
+        text-align: center;
+        background: var(--amber-soft);
+        border: 1.5px solid var(--amber);
+        border-radius: 20px;
+        padding: 22px 18px;
+      }
+      .finish.show { display: block; }
+      .finish .big { font-size: 1.45rem; font-weight: 700; margin: 0; }
+      .finish p { margin: 6px 0 0; color: var(--muted); font-size: 1rem; }
+
+      footer {
+        margin-top: 28px;
+        text-align: center;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+
+      @media (min-width: 640px) {
+        .wrap { padding: 28px 20px 8px; }
+        ul.items { grid-template-columns: 1fr 1fr; }
+        li.item label { height: 100%; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * { transition: none !important; }
+      }
+      @media print {
+        .toolbar, .finish { display: none !important; }
+        body { background: #fff; }
+        header.hero { box-shadow: none; }
+        li.item label { break-inside: avoid; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="hero">
+        <div class="hero-top">
+          <div>
+            <h1>قائمة الطلبات</h1>
+            <p class="hero-sub">علّم على كل حاجة أول ما تجيبها</p>
+          </div>
+          <div class="count-badge" aria-hidden="true">
+            <span class="num"><span id="doneNum">0</span>/<span id="totalNum">23</span></span>
+            <span class="lbl">اتجاب</span>
+          </div>
+        </div>
+        <div class="progress-row">
+          <div class="progress" role="progressbar" aria-label="تقدم القائمة" aria-valuemin="0" aria-valuemax="23" aria-valuenow="0" id="progressBar">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <div class="progress-pct" id="progressPct">0%</div>
+        </div>
+        <p class="status-line" id="statusLine">لسه مابدأتش — <strong>23 حاجة</strong> مستنياك.</p>
+      </header>
+
+      <div class="toolbar">
+        <div class="remaining">المتبقي: <span id="remainingNum">23</span> حاجة</div>
+        <div class="toolbar-actions">
+          <button type="button" class="filter-btn" id="filterBtn" aria-pressed="false">المتبقي بس</button>
+          <button type="button" class="reset-btn" id="resetBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+            <span id="resetLbl">تصفير القائمة</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="groups"></div>
+
+      <div class="finish" id="finishBanner" role="status">
+        <p class="big">خلصت كل الطلبات 🎉</p>
+        <p>الـ23 حاجة كلهم اتجابوا. بالهنا والشفا!</p>
+      </div>
+
+      <footer>اضغط على أي سطر عشان تعلّم عليه، واضغط تاني عشان تلغي التعليم.</footer>
+    </main>
+
+    <script>
+      var GROUPS = [
+        {
+          title: "العيش والبقالة",
+          items: [
+            { text: "200 جنيه عيش بلدي" },
+            { text: "3 علبة جبنة نص كيلو" },
+            { text: "1 كيلو حلاوة" },
+            { text: "نص كيلو طحينة" },
+            { text: "إزازة زيت" },
+            { text: "كيلو وربع رز بسمتي" },
+            { text: "2 كيلو رز عادي" },
+            { text: "بهارات" }
+          ]
+        },
+        {
+          title: "الخضار",
+          items: [
+            { text: "كيلو طماطم" },
+            { text: "كيلو فلفل" },
+            { text: "كيلو بصل" }
+          ]
+        },
+        {
+          title: "الفراخ واللحوم",
+          items: [
+            { text: "6 صدور فراخ مخلية" },
+            { text: "دهن ضاني" },
+            { text: "كبدة" },
+            { text: "لحمة مفرومة" },
+            { text: "سجق" },
+            { text: "لية ضاني" }
+          ]
+        },
+        {
+          title: "الشوي والمطبخ",
+          items: [
+            { text: "3 كيلو فحم" },
+            { text: "حلة ألمونية كبيرة" },
+            { text: "كنكة قهوة" }
+          ]
+        },
+        {
+          title: "التقديم",
+          items: [
+            { text: "كوبايات ورق" },
+            { text: "معالق بلاستيك" },
+            { text: "أطباق فويل" }
+          ]
+        }
+      ];
+
+      var groupsEl = document.getElementById("groups");
+      var checkboxes = [];
+      var groupCounts = [];
+
+      GROUPS.forEach(function (group, gi) {
+        var section = document.createElement("section");
+        section.className = "group";
+
+        var head = document.createElement("div");
+        head.className = "group-head";
+        var h2 = document.createElement("h2");
+        h2.textContent = group.title;
+        var count = document.createElement("span");
+        count.className = "group-count";
+        head.appendChild(h2);
+        head.appendChild(count);
+        section.appendChild(head);
+
+        var ul = document.createElement("ul");
+        ul.className = "items";
+        var boxes = [];
+
+        group.items.forEach(function (item, ii) {
+          var li = document.createElement("li");
+          li.className = "item";
+          var label = document.createElement("label");
+
+          var box = document.createElement("input");
+          box.type = "checkbox";
+          box.id = "item-" + gi + "-" + ii;
+          box.setAttribute("aria-label", item.text + (item.note ? " " + item.note : ""));
+
+          var textWrap = document.createElement("span");
+          textWrap.className = "item-text";
+          textWrap.textContent = item.text;
+          if (item.note) {
+            var note = document.createElement("span");
+            note.className = "item-note";
+            note.textContent = item.note;
+            textWrap.appendChild(note);
+          }
+
+          var tag = document.createElement("span");
+          tag.className = "done-tag";
+          tag.textContent = "خلص ✓";
+
+          label.appendChild(box);
+          label.appendChild(textWrap);
+          label.appendChild(tag);
+          li.appendChild(label);
+          ul.appendChild(li);
+
+          boxes.push(box);
+          checkboxes.push(box);
+          try {
+            if (localStorage.getItem("shopping-checklist-full:" + box.id) === "1") {
+              box.checked = true;
+              li.classList.add("done");
+            }
+          } catch (e) {}
+          box.addEventListener("change", function () {
+            li.classList.toggle("done", box.checked);
+            try {
+              if (box.checked) localStorage.setItem("shopping-checklist-full:" + box.id, "1");
+              else localStorage.removeItem("shopping-checklist-full:" + box.id);
+            } catch (e) {}
+            update();
+          });
+        });
+
+        section.appendChild(ul);
+        groupsEl.appendChild(section);
+        groupCounts.push({ el: count, boxes: boxes, total: group.items.length, section: section });
+      });
+
+      var total = checkboxes.length;
+      document.getElementById("totalNum").textContent = total;
+      document.getElementById("progressBar").setAttribute("aria-valuemax", total);
+      var hideDone = false;
+
+      function update() {
+        var done = checkboxes.filter(function (b) { return b.checked; }).length;
+        var remaining = total - done;
+        var pct = total ? Math.round((done / total) * 100) : 0;
+
+        document.getElementById("doneNum").textContent = done;
+        document.getElementById("remainingNum").textContent = remaining;
+        document.getElementById("progressFill").style.width = pct + "%";
+        document.getElementById("progressPct").textContent = pct + "%";
+        document.getElementById("progressBar").setAttribute("aria-valuenow", done);
+        document.getElementById("finishBanner").classList.toggle("show", remaining === 0);
+
+        var status = document.getElementById("statusLine");
+        if (done === 0) {
+          status.innerHTML = "لسه مابدأتش — <strong>" + total + " حاجة</strong> مستنياك.";
+        } else if (remaining === 0) {
+          status.innerHTML = "<strong>كله خلص!</strong> ما فيش حاجة ناقصة.";
+        } else if (remaining === 1) {
+          status.innerHTML = "فاضل <strong>حاجة واحدة</strong> بس وتخلص!";
+        } else {
+          status.innerHTML = "جبت <strong>" + done + "</strong> وفاضل <strong>" + remaining + "</strong>. كمّل!";
+        }
+
+        groupCounts.forEach(function (g) {
+          var d = g.boxes.filter(function (b) { return b.checked; }).length;
+          g.el.textContent = d + " من " + g.total + (d === g.total ? " ✓" : "");
+          g.section.style.display = hideDone && d === g.total ? "none" : "";
+        });
+      }
+
+      var resetBtn = document.getElementById("resetBtn");
+      var resetLbl = document.getElementById("resetLbl");
+      var confirmTimer = null;
+
+      resetBtn.addEventListener("click", function () {
+        var anyChecked = checkboxes.some(function (b) { return b.checked; });
+        if (!anyChecked) return;
+        if (!resetBtn.classList.contains("confirm")) {
+          resetBtn.classList.add("confirm");
+          resetLbl.textContent = "متأكد؟ اضغط تاني";
+          confirmTimer = setTimeout(function () {
+            resetBtn.classList.remove("confirm");
+            resetLbl.textContent = "تصفير القائمة";
+          }, 3500);
+          return;
+        }
+        clearTimeout(confirmTimer);
+        checkboxes.forEach(function (b) {
+          b.checked = false;
+          b.closest("li").classList.remove("done");
+          try { localStorage.removeItem("shopping-checklist-full:" + b.id); } catch (e) {}
+        });
+        resetBtn.classList.remove("confirm");
+        resetLbl.textContent = "تصفير القائمة";
+        update();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+
+      var filterBtn = document.getElementById("filterBtn");
+      filterBtn.addEventListener("click", function () {
+        hideDone = !hideDone;
+        document.body.classList.toggle("hide-done", hideDone);
+        filterBtn.setAttribute("aria-pressed", hideDone ? "true" : "false");
+        filterBtn.textContent = hideDone ? "إظهار الكل" : "المتبقي بس";
+        update();
+      });
+
+      update();
+    </script>
+  </body>
+</html>
