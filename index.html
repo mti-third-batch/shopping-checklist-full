@@ -614,6 +614,9 @@
         return checkboxes.filter(function (b) { return b.checked; }).map(function (b) { return b.id; });
       }
       function applyRemote(ids) {
+        // Union only: a remote load never unticks something ticked here.
+        var remoteIds = ids.slice();
+        ids = ids.concat(checkedIds().filter(function (id) { return ids.indexOf(id) === -1; }));
         checkboxes.forEach(function (b) {
           var on = ids.indexOf(b.id) !== -1;
           b.checked = on;
@@ -623,8 +626,9 @@
             else localStorage.removeItem("shopping-checklist-full:" + b.id);
           } catch (e) {}
         });
-        baseIds = ids.slice();
+        baseIds = remoteIds.slice();
         update();
+        if (!sameSet(checkedIds(), baseIds)) saveRemote();
       }
       function sameSet(a, b) {
         return JSON.stringify(a.slice().sort()) === JSON.stringify(b.slice().sort());
