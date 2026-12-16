@@ -607,8 +607,9 @@
       update();
 
       // Shared sync: ticks saved online so every device sees the same list.
-      var SYNC_URL = "https://api.restful-api.dev/objects/ff808181a2289a8e01a27f50a51b565b";
-      var syncing = false;
+      var SYNC_URL = "https://api.restful-api.dev/objects/ff808181a2289a8e01a27f56f84b56c5";
+      var baseIds = checkedIds();
+      var saving = false, saveQueued = false;
       function checkedIds() {
         return checkboxes.filter(function (b) { return b.checked; }).map(function (b) { return b.id; });
       }
@@ -622,28 +623,60 @@
             else localStorage.removeItem("shopping-checklist-full:" + b.id);
           } catch (e) {}
         });
+        baseIds = ids.slice();
         update();
       }
+      function sameSet(a, b) {
+        return JSON.stringify(a.slice().sort()) === JSON.stringify(b.slice().sort());
+      }
       function loadRemote() {
-        if (syncing) return;
+        if (saving) return;
+        if (!sameSet(checkedIds(), baseIds)) { saveRemote(); return; }
         fetch(SYNC_URL, { cache: "no-store" })
           .then(function (r) { return r.json(); })
           .then(function (j) {
             var ids = (j && j.data && j.data.checked) || [];
-            if (JSON.stringify(ids.slice().sort()) !== JSON.stringify(checkedIds().sort())) applyRemote(ids);
+            if (!sameSet(ids, checkedIds()) && sameSet(checkedIds(), baseIds)) applyRemote(ids);
           })
           .catch(function () {});
       }
       function saveRemote() {
-        syncing = true;
-        fetch(SYNC_URL, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: "shopping-checklist-full", data: { checked: checkedIds() } })
-        }).catch(function () {}).then(function () { syncing = false; });
+        if (saving) { saveQueued = true; return; }
+        saving = true;
+        var mine = checkedIds();
+        var added = mine.filter(function (id) { return baseIds.indexOf(id) === -1; });
+        var removed = baseIds.filter(function (id) { return mine.indexOf(id) === -1; });
+        fetch(SYNC_URL, { cache: "no-store" })
+          .then(function (r) { return r.json(); })
+          .then(function (j) {
+            var remote = ((j && j.data && j.data.checked) || []).filter(function (id) {
+              return removed.indexOf(id) === -1;
+            });
+            added.forEach(function (id) { if (remote.indexOf(id) === -1) remote.push(id); });
+            return fetch(SYNC_URL, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ name: "shopping-checklist-full-v2", data: { checked: remote } })
+            }).then(function () {
+              // Keep any ticks made while saving, merge in remote ones.
+              var now = checkedIds();
+              var merged = remote.slice();
+              now.forEach(function (id) {
+                if (baseIds.indexOf(id) === -1 && merged.indexOf(id) === -1) merged.push(id);
+              });
+              baseIds = remote.slice();
+              if (!sameSet(merged, now)) applyRemote(merged);
+              else baseIds = merged.slice();
+            });
+          })
+          .catch(function () {})
+          .then(function () {
+            saving = false;
+            if (saveQueued || !sameSet(checkedIds(), baseIds)) { saveQueued = false; saveRemote(); }
+          });
       }
       loadRemote();
-      setInterval(loadRemote, 5000);
+      setInterval(loadRemote, 4000);
     </script>
   </body>
 </html>
