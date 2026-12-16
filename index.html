@@ -523,6 +523,7 @@
               else localStorage.removeItem("shopping-checklist-full:" + box.id);
             } catch (e) {}
             update();
+            saveRemote();
           });
         });
 
@@ -591,6 +592,7 @@
         resetBtn.classList.remove("confirm");
         resetLbl.textContent = "تصفير القائمة";
         update();
+        saveRemote();
         window.scrollTo({ top: 0, behavior: "smooth" });
       });
 
@@ -604,6 +606,45 @@
       });
 
       update();
+
+      // Shared sync: ticks saved online so every device sees the same list.
+      var SYNC_URL = "https://api.restful-api.dev/objects/ff808181a2289a8e01a27f50a51b565b";
+      var syncing = false;
+      function checkedIds() {
+        return checkboxes.filter(function (b) { return b.checked; }).map(function (b) { return b.id; });
+      }
+      function applyRemote(ids) {
+        checkboxes.forEach(function (b) {
+          var on = ids.indexOf(b.id) !== -1;
+          b.checked = on;
+          b.closest("li").classList.toggle("done", on);
+          try {
+            if (on) localStorage.setItem("shopping-checklist-full:" + b.id, "1");
+            else localStorage.removeItem("shopping-checklist-full:" + b.id);
+          } catch (e) {}
+        });
+        update();
+      }
+      function loadRemote() {
+        if (syncing) return;
+        fetch(SYNC_URL, { cache: "no-store" })
+          .then(function (r) { return r.json(); })
+          .then(function (j) {
+            var ids = (j && j.data && j.data.checked) || [];
+            if (JSON.stringify(ids.slice().sort()) !== JSON.stringify(checkedIds().sort())) applyRemote(ids);
+          })
+          .catch(function () {});
+      }
+      function saveRemote() {
+        syncing = true;
+        fetch(SYNC_URL, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: "shopping-checklist-full", data: { checked: checkedIds() } })
+        }).catch(function () {}).then(function () { syncing = false; });
+      }
+      loadRemote();
+      setInterval(loadRemote, 5000);
     </script>
   </body>
 </html>
